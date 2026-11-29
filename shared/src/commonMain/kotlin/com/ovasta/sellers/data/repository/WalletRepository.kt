@@ -11,7 +11,7 @@ class WalletRepository(private val api: WalletApiService) : IWalletRepository {
         api.getWalletTransactions(page).data ?: WalletResponse()
 
     override suspend fun getWithdrawalRequests(page: Int?): List<WithdrawRequests> =
-        api.getWithdrawalRequests(page).data ?: emptyList()
+        api.getWithdrawalRequests(page).data?.data.orEmpty()
 
     override suspend fun requestWithdraw(amount: Double) = api.requestWithdraw(WithdrawRequest(amount))
 }

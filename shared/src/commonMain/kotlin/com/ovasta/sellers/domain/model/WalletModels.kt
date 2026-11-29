@@ -7,7 +7,18 @@ import kotlinx.serialization.Serializable
 data class WalletResponse(
     @SerialName("wallet_balance") val walletBalance: Double? = null,
     @SerialName("points") val points: Double? = null,
-    @SerialName("transactions") val pointsHistory: List<PointsHistory> = emptyList(),
+    @SerialName("transactions") val transactions: PaginatedData<PointsHistory>? = null,
+) {
+    val pointsHistory: List<PointsHistory> get() = transactions?.data.orEmpty()
+}
+
+@Serializable
+data class PaginatedData<T>(
+    @SerialName("current_page") val currentPage: Int = 0,
+    @SerialName("data") val data: List<T> = emptyList(),
+    @SerialName("per_page") val perPage: Int = 0,
+    @SerialName("total") val total: Int = 0,
+    @SerialName("last_page") val lastPage: Int = 0,
 )
 
 @Serializable
