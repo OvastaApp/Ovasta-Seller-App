@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -217,15 +222,30 @@ private fun WalletContent(
 
             // Tab Content
             when (viewState.selectedTab) {
-                0 -> PointsHistoryTab(viewState.wallet?.pointsHistory.orEmpty())
-                1 -> WithdrawRequestsTab(viewState.withdrawRequests)
+                0 -> PointsHistoryTab(
+                    history = viewState.pointsHistory,
+                    isLoadingMore = viewState.isLoadingMoreTransactions,
+                    canLoadMore = viewState.canLoadMoreTransactions,
+                    onLoadMore = { onAction(WalletAction.LoadMoreTransactions) },
+                )
+                1 -> WithdrawRequestsTab(
+                    requests = viewState.withdrawRequests,
+                    isLoadingMore = viewState.isLoadingMoreWithdraws,
+                    canLoadMore = viewState.canLoadMoreWithdraws,
+                    onLoadMore = { onAction(WalletAction.LoadMoreWithdrawRequests) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PointsHistoryTab(history: List<PointsHistory>) {
+private fun PointsHistoryTab(
+    history: List<PointsHistory>,
+    isLoadingMore: Boolean,
+    canLoadMore: Boolean,
+    onLoadMore: () -> Unit,
+) {
     if (history.isEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize().padding(top = 40.dp),
@@ -237,7 +257,18 @@ private fun PointsHistoryTab(history: List<PointsHistory>) {
             )
         }
     } else {
+        val listState = rememberLazyListState()
+        LaunchedEffect(listState, history.size, canLoadMore) {
+            snapshotFlow {
+                val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                last >= listState.layoutInfo.totalItemsCount - 3
+            }
+                .distinctUntilChanged()
+                .filter { it && canLoadMore }
+                .collect { onLoadMore() }
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -274,12 +305,25 @@ private fun PointsHistoryTab(history: List<PointsHistory>) {
                     }
                 }
             }
+            if (isLoadingMore) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) { CircularProgressIndicator(color = Primary) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun WithdrawRequestsTab(requests: List<WithdrawRequests>) {
+private fun WithdrawRequestsTab(
+    requests: List<WithdrawRequests>,
+    isLoadingMore: Boolean,
+    canLoadMore: Boolean,
+    onLoadMore: () -> Unit,
+) {
     if (requests.isEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize().padding(top = 40.dp),
@@ -291,7 +335,18 @@ private fun WithdrawRequestsTab(requests: List<WithdrawRequests>) {
             )
         }
     } else {
+        val listState = rememberLazyListState()
+        LaunchedEffect(listState, requests.size, canLoadMore) {
+            snapshotFlow {
+                val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                last >= listState.layoutInfo.totalItemsCount - 3
+            }
+                .distinctUntilChanged()
+                .filter { it && canLoadMore }
+                .collect { onLoadMore() }
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -323,6 +378,14 @@ private fun WithdrawRequestsTab(requests: List<WithdrawRequests>) {
                         }
                         WithdrawStatusBadge(request.status)
                     }
+                }
+            }
+            if (isLoadingMore) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) { CircularProgressIndicator(color = Primary) }
                 }
             }
         }

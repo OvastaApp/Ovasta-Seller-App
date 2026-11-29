@@ -1,6 +1,7 @@
 package com.ovasta.sellers.data.repository
 
 import com.ovasta.sellers.data.remote.WalletApiService
+import com.ovasta.sellers.domain.model.PaginatedData
 import com.ovasta.sellers.domain.model.WalletResponse
 import com.ovasta.sellers.domain.model.WithdrawRequest
 import com.ovasta.sellers.domain.model.WithdrawRequests
@@ -10,8 +11,8 @@ class WalletRepository(private val api: WalletApiService) : IWalletRepository {
     override suspend fun getWalletTransactions(page: Int?): WalletResponse =
         api.getWalletTransactions(page).data ?: WalletResponse()
 
-    override suspend fun getWithdrawalRequests(page: Int?): List<WithdrawRequests> =
-        api.getWithdrawalRequests(page).data?.data.orEmpty()
+    override suspend fun getWithdrawalRequests(page: Int?): PaginatedData<WithdrawRequests> =
+        api.getWithdrawalRequests(page).data ?: PaginatedData()
 
     override suspend fun requestWithdraw(amount: Double) = api.requestWithdraw(WithdrawRequest(amount))
 }
