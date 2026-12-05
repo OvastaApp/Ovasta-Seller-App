@@ -26,7 +26,7 @@ class WalletApiService(private val client: HttpClient) {
     }
 
     suspend fun requestWithdraw(request: WithdrawRequest) {
-        client.post("v2/withdrawal-requests") {
+        client.post("withdrawal-requests") {
             setBody(request)
         }
     }
